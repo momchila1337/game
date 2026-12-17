@@ -30,7 +30,7 @@ sanitize: build/script.h
 windows: build/win/CinderRun.exe
 build/win/CinderRun.exe: src/native.c $(CORE) $(HEADERS)
 	mkdir -p build/win
-	$(WIN_CC) $(FLAGS) -I$(WIN_SDL)/include/SDL2 $(CORE) $< $(WIN_SDL)/lib/libSDL2.dll.a -lm -mwindows -o $@
+	$(WIN_CC) $(FLAGS) -I$(WIN_SDL)/include/SDL2 $(CORE) $< $(WIN_SDL)/lib/libSDL2.dll.a -lm -Wl,--subsystem,windows -o $@
 	cp $(WIN_SDL)/bin/SDL2.dll build/win/
 web: build/CinderRun.html
 build/CinderRun.html: web/shell.html $(CORE) $(HEADERS)

@@ -141,7 +141,7 @@ static void craft(int x,int y,int t,int hero){
             int w=2+(120-a)/8;
             for(int b=-w;b<=w;b++){
                 if(abs(b)*7+(int)(hash(a,t/3+b)%38)>120-a) continue;
-                dot(x-16-a+b,y+16+a+b,abs(b)*8+a<28?WHITE:abs(b)*8+a<62?AMBER:0xea4845);
+                dot(x-12-a+b,y+12+a+b,abs(b)*8+a<28?WHITE:abs(b)*8+a<62?AMBER:0xea4845);
             }
         }
         for(int v=-40;v<=40;v++) for(int u=-40;u<=40;u++){
@@ -178,9 +178,9 @@ static void rock(int x,int y,int r,int skin,int lit){
 }
 static void title_screen(int t,int best){
     char buf[32];
-    rock(373,172+t/18%8,24,2,0);
-    rock(340,191-t/24%6,7,0,0);
-    rock(225,27+t/30%5,11,1,0);
+    rock(373,176+(int)(4*sin(t*.032)),24,2,0);
+    rock(340,188-(int)(3*sin(t*.025)),7,0,0);
+    rock(225,29+(int)(3*sin(t*.02)),11,1,0);
     rock(13,210,18,3,0);
     craft(264,122+(int)(3*sin(t*.05)),t,1);
     box(26,26,14,2,MINT);
@@ -191,7 +191,7 @@ static void title_screen(int t,int best){
         box(123+i/3,113-j*10-i,42+j*7,1,j==0?RED:AMBER);
     box(23,144,139,24,0x9b3545);
     box(23,141,139,24,AMBER);
-    text(35,150, t%70<52?"> PRESS SPACE TO PLAY":"  PRESS SPACE TO PLAY",1,INK);
+    text(30,150, t%70<52?"> PRESS SPACE TO PLAY":"  PRESS SPACE TO PLAY",1,INK);
     snprintf(buf,sizeof buf,"BEST  %07d",best);
     text(25,180,buf,1,WHITE);
     text(232,199,"3 WAVES / 1 GUARDIAN",1,WHITE);
