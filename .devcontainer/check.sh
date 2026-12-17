@@ -12,7 +12,7 @@ echo "noVNC client available on port 6080"
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 window=$(timeout 20 xdotool search --sync --onlyvisible --name '^Cinder Run' | head -n 1)
-xdotool windowfocus --sync "$window"
+timeout 10 xdotool windowfocus --sync "$window"
 export CINDER_WINDOW="$window"
 /usr/bin/python3 - <<'PY'
 import os
@@ -21,13 +21,13 @@ import time
 from PIL import ImageGrab
 
 window = os.environ['CINDER_WINDOW']
-geometry = subprocess.check_output(['xdotool', 'getwindowgeometry', '--shell', window], text=True)
-bounds = dict(line.split('=', 1) for line in geometry.splitlines())
-x, y, w, h = (int(bounds[k]) for k in ('X', 'Y', 'WIDTH', 'HEIGHT'))
-print('Visible SDL window', w, h, 'on display', os.environ['DISPLAY'])
+print('Visible SDL window', window, 'on display', os.environ['DISPLAY'])
 
 # The play button is amber at (50,150) on the 384 x 216 title screen.
 def button_visible():
+    geometry = subprocess.check_output(['xdotool', 'getwindowgeometry', '--shell', window], text=True)
+    bounds = dict(line.split('=', 1) for line in geometry.splitlines())
+    x, y, w, h = (int(bounds[k]) for k in ('X', 'Y', 'WIDTH', 'HEIGHT'))
     image = ImageGrab.grab(xdisplay=os.environ['DISPLAY'])
     r,g,b = image.getpixel((x + 50*w//384, y + 146*h//216))[:3]
     return r > 210 and 125 < g < 215 and b < 140

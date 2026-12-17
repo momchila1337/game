@@ -10,7 +10,8 @@
   "containerEnv": {
     "SDL_VIDEODRIVER": "x11",
     "SDL_RENDER_DRIVER": "software",
-    "SDL_AUDIODRIVER": "dummy"
+    "SDL_AUDIODRIVER": "dummy",
+    "VNC_RESOLUTION": "1280x768x24"
   },
   "forwardPorts": [
     6080
