@@ -28,10 +28,10 @@ sanitize: build/script.h
 	$(CC) $(FLAGS) -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined $(CORE) tests/test.c -lm -o build/check
 	./build/check
 windows: build/win/CinderRun.exe
+	cp $(WIN_SDL)/bin/SDL2.dll vendor/*-LICENSE.txt build/win/
 build/win/CinderRun.exe: src/native.c $(CORE) $(HEADERS)
 	mkdir -p build/win
 	$(WIN_CC) $(FLAGS) -I$(WIN_SDL)/include/SDL2 $(CORE) $< $(WIN_SDL)/lib/libSDL2.dll.a -lm -Wl,--subsystem,windows -o $@
-	cp $(WIN_SDL)/bin/SDL2.dll build/win/
 web: build/CinderRun.html
 build/CinderRun.html: web/shell.html $(CORE) $(HEADERS)
 	$(EMCC) $(FLAGS) $(CORE) -lm --no-entry -sMINIFY_HTML=0 -sSINGLE_FILE=1 -sENVIRONMENT=web \
