@@ -61,3 +61,13 @@ jobs:
         with:
           name: web
           path: build/CinderRun.html
+  desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the Codespaces desktop with SDL and noVNC
+        uses: devcontainers/ci@v0.3
+        with:
+          push: never
+          runCmd: bash .devcontainer/check.sh

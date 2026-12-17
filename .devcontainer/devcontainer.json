@@ -1,0 +1,27 @@
+{
+  "name": "Cinder Run · Linux",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/desktop-lite:1": {}
+  },
+  "remoteUser": "vscode",
+  "containerEnv": {
+    "SDL_VIDEODRIVER": "x11",
+    "SDL_RENDER_DRIVER": "software",
+    "SDL_AUDIODRIVER": "dummy"
+  },
+  "forwardPorts": [
+    6080
+  ],
+  "portsAttributes": {
+    "5901": {
+      "onAutoForward": "ignore"
+    },
+    "6080": {
+      "label": "Cinder Run · Linux",
+      "onAutoForward": "notify"
+    }
+  }
+}
