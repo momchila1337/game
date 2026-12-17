@@ -23,24 +23,24 @@ from PIL import ImageGrab
 window = os.environ['CINDER_WINDOW']
 print('Visible SDL window', window, 'on display', os.environ['DISPLAY'])
 
-# The play button is amber at (50,150) on the 384 x 216 title screen.
-def button_visible():
-    geometry = subprocess.check_output(['xdotool', 'getwindowgeometry', '--shell', window], text=True)
-    bounds = dict(line.split('=', 1) for line in geometry.splitlines())
-    x, y, w, h = (int(bounds[k]) for k in ('X', 'Y', 'WIDTH', 'HEIGHT'))
-    image = ImageGrab.grab(xdisplay=os.environ['DISPLAY'])
-    r,g,b = image.getpixel((x + 50*w//384, y + 146*h//216))[:3]
-    return r > 210 and 125 < g < 215 and b < 140
-
+# Window managers can report the origin of the frame or the client area.
+# Count the large amber start button across the screen instead of sampling
+# one pixel relative to a potentially offset window title bar.
 def wait_for_button(expected):
-    for _ in range(50):
-        if button_visible() == expected:
+    for attempt in range(50):
+        image = ImageGrab.grab(xdisplay=os.environ['DISPLAY']).convert('RGB')
+        colors = image.getcolors(maxcolors=image.width * image.height)
+        amber = sum(count for count, (r, g, b) in colors
+                    if r > 240 and 167 <= g <= 191 and 60 <= b <= 86)
+        if attempt % 10 == 0:
+            print('Screen', image.size, 'amber pixels', amber, flush=True)
+        if (amber > 6000) == expected:
             return
         time.sleep(.1)
-    raise RuntimeError('Unexpected title screen state')
+    raise RuntimeError('Title screen check failed, expected button: ' + str(expected))
 
 wait_for_button(True)
-subprocess.run(['xdotool', 'key', '--delay', '120', 'space'], check=True)
+subprocess.run(['xdotool', 'windowfocus', window, 'key', '--delay', '120', 'space'], check=True)
 wait_for_button(False)
 print('Space switched the game from title screen to flight')
 PY
