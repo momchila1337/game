@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cinder Run • Орбитальная аркада</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080a13;color:#ebedf6;font:15px system-ui,sans-serif;min-height:100svh;display:grid;place-items:center;background-image:radial-gradient(ellipse at 60% 35%,#1b1832,transparent 70%)}
+main{width:min(95vw,1152px,calc((100svh - 162px)*16/9));padding:14px 0}
+header,footer,nav,button,.brand,.key{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:16px}
+.brand{font:900 italic 21px system-ui;letter-spacing:1px;gap:10px}
+.brand i{width:24px;height:21px;background:repeating-linear-gradient(0deg,#ffa943 0 5px,transparent 5px 8px);transform:skew(-21deg)}
+nav{gap:7px}
+button,kbd{border:1px solid #373851;border-radius:7px;background:#191a2d;color:#e3e3f7;font:600 13px system-ui;padding:8px 12px;gap:7px}
+button{cursor:pointer;touch-action:manipulation}
+button:hover,button:focus-visible{border-color:#ffb349}
+button:active{background:#593535}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;background:#101229;touch-action:none;box-shadow:0 0 0 1px #46415b,0 16px 65px #0006;cursor:crosshair}
+footer{margin-top:18px;color:#b7b9d3;font-size:14px}
+kbd{padding:4px 8px;font:600 12px monospace;color:#fff}
+.key{gap:8px}
+#pulse{color:#70fff1}
+#msg{color:#ffaf79}
+#touch{display:none}
+main:fullscreen{width:100vw;height:100svh;background:#050610;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:0}
+main:fullscreen canvas{width:min(100vw,calc((100svh - 52px)*16/9))}
+main:fullscreen header{width:96%;margin:4px 0}
+main:fullscreen footer{display:none}
+@media(pointer:coarse),(max-width:720px),(max-height:510px){
+ main{width:min(96vw,calc((100svh - 70px)*16/9));padding:5px 0}
+ .brand{font-size:14px;gap:6px}.brand i{width:15px;height:13px}
+ header{margin-bottom:9px;gap:2px}button{padding:8px}button span,.key{display:none}
+ #touch{display:block;font-size:13px}footer{margin-top:10px}
+}
+@media(max-height:510px){footer{display:none}}
+</style>
+</head>
+<body>
+<main id="game">
+<header>
+<div class="brand"><i></i>CINDER RUN</div>
+<nav>
+<button id="pulse" title="Импульс (X)">EMP</button>
+<button id="pause" aria-label="Пауза" title="Пауза (P)"><svg viewBox="0 0 16 16"><path d="M5 2v12M11 2v12" stroke-width="4"/></svg><span>Пауза</span></button>
+<button id="audio" aria-label="Звук" title="Звук (M)"><svg viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2zM12 5q4 3 0 6"/></svg><span>Звук</span></button>
+<button id="full" aria-label="Во весь экран" title="Во весь экран"><svg viewBox="0 0 16 16"><path d="M6 2H2v4m8-4h4v4M2 10v4h4m4 0h4v-4"/></svg></button>
+</nav>
+</header>
+<canvas width="384" height="216" id="screen" aria-label="Игровое поле. Нажмите пробел или коснитесь экрана."></canvas>
+<div id="msg">Загрузка…</div>
+<footer>
+<div class="key"><kbd>WASD</kbd> Движение</div>
+<div class="key"><kbd>Пробел</kbd> Старт и огонь</div>
+<div class="key"><kbd>X</kbd> Импульс</div>
+<div class="key"><kbd>P</kbd> Пауза</div>
+<div id="touch">Коснитесь поля для старта. Ведите корабль пальцем, чтобы лететь и стрелять.</div>
+</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const screenCanvas=el('screen'), ctx=screenCanvas.getContext('2d',{alpha:false});
+const msg=el('msg'), pixels=ctx.createImageData(384,216);
+const keys={ArrowLeft:1,KeyA:1,ArrowRight:2,KeyD:2,ArrowUp:4,KeyW:4,ArrowDown:8,KeyS:8,
+            Space:16,KeyX:32,KeyP:64,Escape:64,Enter:128};
+const held=new Set();
+let ac, muted=false, sounds=[], active=false, pending=0, pointer=null,x=-1,y=-1,record=0;
+function unlock(){
+ if(!window.AudioContext || !active || muted) return;
+ if(!ac){
+   ac=new AudioContext();
+   for(let i=0;i<7;i++){
+     const n=Module._samples(i), addr=Module._tone(i)/2;
+     const b=ac.createBuffer(1,n,22050), ch=b.getChannelData(0);
+     for(let j=0;j<n;j++) ch[j]=HEAP16[addr+j]/32768;
+     sounds.push(b);
+   }
+ }
+ if(ac.state==='suspended') ac.resume();
+}
+function play(mask){
+ if(!ac || muted) return;
+ sounds.forEach((b,i)=>{
+   if(mask&(1<<i)){
+     const s=ac.createBufferSource();
+     s.buffer=b;s.connect(ac.destination);s.start();
+   }
+ });
+}
+el('audio').onclick=()=>{
+ muted=!muted;
+ el('audio').style.opacity=muted?'.5':'1';
+ el('audio').querySelector('span').textContent=muted?'Без звука':'Звук';
+ unlock();
+};
+el('pause').onclick=()=>{unlock();pending|=64};
+el('pulse').onclick=()=>{unlock();pending|=32};
+el('full').onclick=async()=>{
+ try{if(document.fullscreenElement) await document.exitFullscreen();
+ else await el('game').requestFullscreen();}
+ catch{msg.textContent='Полноэкранный режим недоступен в этом браузере.'}
+};
+window.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey) return;
+ if(e.code==='KeyM'&&!e.repeat) el('audio').click();
+ if(!keys[e.code]) return;
+ e.preventDefault();
+ if(e.repeat) return;
+ unlock();held.add(e.code);pending|=keys[e.code];
+});
+window.addEventListener('keyup',e=>held.delete(e.code));
+function point(e){
+ const r=screenCanvas.getBoundingClientRect();
+ x=Math.max(0,Math.round((e.clientX-r.left)*384/r.width));
+ y=Math.round((e.clientY-r.top)*216/r.height)-(e.pointerType==='touch'?14:0);
+}
+screenCanvas.oncontextmenu=e=>e.preventDefault();
+screenCanvas.onpointerdown=e=>{
+ unlock();
+ if(e.button===2){pending|=32;return}
+ if(pointer!==null) return;
+ pointer=e.pointerId;screenCanvas.setPointerCapture(pointer);
+ pending|=16;
+ if(active&&Module._mode()===2) pending|=128;
+ point(e);
+};
+screenCanvas.onpointermove=e=>{if(e.pointerId===pointer) point(e)};
+screenCanvas.onlostpointercapture=screenCanvas.onpointerup=screenCanvas.onpointercancel=e=>{
+ if(e.pointerId===pointer){pointer=null;x=-1}
+};
+function blurGame(){held.clear();pointer=null;x=-1;pending=256}
+window.addEventListener('blur',blurGame);
+document.addEventListener('visibilitychange',()=>{if(document.hidden) blurGame()});
+let prev=0,debt=1,last=-1;
+function loop(now){
+ if(prev) debt+=Math.min(6,(now-prev)*.06);
+ prev=now;
+ let mask=pointer===null?0:16;
+ for(const code of held) mask|=keys[code];
+ if(debt>=1){
+   while(debt>=1){
+     const fx=Module._tick(mask|pending,x,y);
+     if(fx<0){msg.textContent='Ошибка Lua. Перезагрузите игру.';return}
+     if(fx) play(fx);
+     debt--;pending=0;
+   }
+   const adr=Module._frame();
+   pixels.data.set(HEAPU8.subarray(adr,adr+pixels.data.length));
+   ctx.putImageData(pixels,0,0);
+   const mode=Module._mode();
+   if(mode!==last){
+     el('pause').querySelector('span').textContent=mode===2?'Продолжить':'Пауза';
+     last=mode;
+   }
+   if(Module._high()>record){
+     record=Module._high();
+     try{localStorage.setItem('cinder.best',record)}catch{}
+   }
+ }
+ requestAnimationFrame(loop);
+}
+var Module={onRuntimeInitialized(){
+ try{record=Number(localStorage.getItem('cinder.best'))||0}catch{}
+ if(Module._boot(Date.now()&0x7fffffff,record)<0){msg.textContent='Ошибка запуска';return}
+ active=true;msg.textContent='';requestAnimationFrame(loop);
+},onAbort(){msg.textContent='Для запуска нужен браузер с WebAssembly.'}};
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>
